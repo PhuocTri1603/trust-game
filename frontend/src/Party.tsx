@@ -1,11 +1,13 @@
 import React,{useState} from 'react';
 import './party.css';
+import PartyAwards from './PartyAwards';
 import {ITEMS,Troll,TrollFlight,greeting as funnyGreeting,punchline,promises} from './partyHumor';
 type Choice='C'|'D';
 const names=['Bạn','Luna','Pip','Nori','Rex','Kiko'];
 const avatars=['🐱','🐰','🐸','🦊','🐻','🐼'];
 const schedule=[[[0,5],[1,4],[2,3]],[[0,4],[5,3],[1,2]],[[0,3],[4,2],[5,1]],[[0,2],[3,1],[4,5]],[[0,1],[2,5],[3,4]]];
 export default function Party({onExit,h}:{onExit:()=>void;h:number}){
+ const [trollCounts,setTrollCounts]=useState<Record<string,number>>({});
  const [round,setRound]=useState(1);
  const [promise,setPromise]=useState<'C'|'D'|null>(null);
  const [promiseHistory,setPromiseHistory]=useState<{human:Choice|null;bot:Choice}[]>([]);
@@ -30,7 +32,7 @@ export default function Party({onExit,h}:{onExit:()=>void;h:number}){
   if(previous){const other=pairs.find(p=>p.includes(5))!.find(i=>i!==5)!;actions[5]=previous[other];}
   const points=Array(6).fill(0);
   for(const [a,b] of pairs){const x=Number(actions[a]==='D'),y=Number(actions[b]==='D');points[a]=Math.round(h*(8+2*x-y)**2/9-10*x);points[b]=Math.round(h*(8+2*y-x)**2/9-10*y);}
-  if(choice==='D'&&actions[opponent]==='C')setReaction({id:Date.now(),from:opponent,to:0,item:'🍅'});
+  if(choice==='D'&&actions[opponent]==='C'){setReaction({id:Date.now(),from:opponent,to:0,item:'🍅'});setTrollCounts(v=>({...v,[opponent]:(v[opponent]||0)+1}));}
   setPromiseHistory(v=>[...v,{human:promise,bot:botPromise}]);
   setScores(s=>s.map((v,i)=>v+points[i]));setResult(actions);setHistory(v=>[...v,actions]);
  };
@@ -55,7 +57,8 @@ export default function Party({onExit,h}:{onExit:()=>void;h:number}){
  {previous&&previous[0]==='D'&&previous[opponent]==='C'&&result[0]==='C'&&result[opponent]==='D'&&<p>🔥 Nợ vòng trước, trả vòng này. Cả gốc lẫn lãi!</p>}
  </>}
  </div>
- <div className="party-controls">{!result?<><button disabled={!locked} onClick={()=>play('C')}>😇 Chơi đẹp</button><button disabled={!locked} onClick={()=>play('D')}>😈 Chơi đểu</button></>:round<10?<button onClick={()=>{setRound(r=>r+1);setResult(null);setReaction(null);setPromise(null);setLocked(false)}}>Vòng tiếp theo →</button>:<strong>🏆 {names.filter((_,i)=>scores[i]===Math.max(...scores)).join(', ')} · {Math.max(...scores)} điểm</strong>}</div>
- <div className="party-emotes"><small>Troll {names[target]} · chọn nhân vật quanh bàn</small>{ITEMS.map(([e,label])=><button key={e} title={label} aria-label={label} onClick={()=>setReaction({id:Date.now(),from:0,to:target,item:e})}>{e}</button>)}<button onClick={()=>setMuted(v=>!v)}>{muted?'Bật hiệu ứng':'Tắt hiệu ứng'}</button></div>
+ <div className="party-controls">{!result?<><button disabled={!locked} onClick={()=>play('C')}>😇 Chơi đẹp</button><button disabled={!locked} onClick={()=>play('D')}>😈 Chơi đểu</button></>:round<10?<button onClick={()=>{setRound(r=>r+1);setResult(null);setReaction(null);setPromise(null);setLocked(false)}}>Vòng tiếp theo →</button>:null}</div>
+ <div className="party-emotes"><small>Troll {names[target]} · chọn nhân vật quanh bàn</small>{ITEMS.map(([e,label])=><button key={e} title={label} aria-label={label} onClick={()=>{setReaction({id:Date.now(),from:0,to:target,item:e});if(history.length<10)setTrollCounts(v=>({...v,0:(v[0]||0)+1}));}}>{e}</button>)}<button onClick={()=>setMuted(v=>!v)}>{muted?'Bật hiệu ứng':'Tắt hiệu ứng'}</button></div>
+ {history.length===10&&<PartyAwards names={names} scores={scores} trollCounts={trollCounts} history={history.map((actions,i)=>{const pairs=schedule[i%5];const opponent=pairs.find(p=>p.includes(0))!.find(j=>j!==0)!;const p=promiseHistory[i];return {round:i+1,matches:pairs.map(seats=>({seats,actions:seats.map(j=>actions[j])})),promises:{0:p.human??'none',[opponent]:p.bot}}})} onRematch={()=>{setRound(1);setPromise(null);setPromiseHistory([]);setLocked(false);setScores([0,0,0,0,0,0]);setResult(null);setHistory([]);setReaction(null);setTrollCounts({});setTarget(1)}}/>}
  </section>;
 }
