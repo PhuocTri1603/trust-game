@@ -33,6 +33,29 @@ jobs:
         with:
           path: frontend/dist
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      # GitHub Pages can briefly return zero artifacts immediately after upload.
+      - name: Wait for Pages artifact visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          for attempt in $(seq 1 20); do
+            count=$(curl --fail --silent --show-error \
+              --retry 2 --retry-delay 2 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+              | jq --arg name "$ARTIFACT_NAME" '[.artifacts[] | select(.name == $name and .expired == false)] | length')
+            if [ "$count" = "1" ]; then
+              echo "Pages artifact is visible: $ARTIFACT_NAME"
+              sleep 8
+              exit 0
+            fi
+            echo "Artifact not indexed yet (attempt $attempt/20)"
+            sleep 3
+          done
+          echo "::error::Expected exactly one Pages artifact named $ARTIFACT_NAME"
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
         with:
