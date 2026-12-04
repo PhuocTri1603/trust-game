@@ -25,8 +25,8 @@ Monetization gate: do not add paid cosmetics or rewarded ads until privacy-respe
 ## Party Mode — approved product direction
 - Party 1: six-seat round table, local five-bot prototype, ten rounds, three pairwise contests per round, every pair meets twice. Reuse existing Cournot payoff. CI and visual acceptance pending.
 - Party 2: six-human private rooms, server-authoritative simultaneous reveal, reconnect and round synchronization.
-- Party 2.1: host fills vacant seats with disclosed server-controlled bots, locks roster, precommits bot actions before human submissions; 1–5 humans plus bots, six-human auto-start retained. CI and live acceptance pending.
-- Party 3: local bot negotiation, nonbinding promises, history-aware dialogue and reveal reactions implemented; CI and playtest pending. Online negotiation remains next phase. Existing bot decision rules unchanged.
+- Party 2.1: host fills vacant seats with disclosed server-controlled bots, locks roster, precommits bot actions before human submissions; 1–5 humans plus bots, six-human auto-start retained. CI and deployment success reported by user; mixed-room live acceptance not separately confirmed.
+- Party 3: local bot negotiation, nonbinding promises, history-aware dialogue and reveal reactions implemented; Local playtest accepted by user on 2026-12-04. Online negotiation remains next phase. Existing bot decision rules unchanged.
 - Party 4: cosmetic targeted emotes with rate limits and mute controls.
 - Party 5: awards, rematch and six-device playtest.
 Party mode is separate from existing duel and tournament. Local prototype emotes do not affect payoff or other devices. No monetization until retention and safety gates pass.
