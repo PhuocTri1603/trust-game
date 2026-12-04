@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from .game_engine import validate_h, ROUNDS
 from .party_engine import pairs, resolve, SEATS
+from .party_bots import decide
 
 router = APIRouter(prefix="/party")
 @dataclass
@@ -94,28 +95,12 @@ BOT_NAMES = ("Luna","Pip","Nori","Rex","Kiko")
 def ready(room):
     return room.started and set(room.clients)==set(room.tokens)
 
-def bot_action(room, seat, round_number):
-    name = room.bots[seat]
-    if name == "Pip":
-        return "C"
-    if name == "Rex":
-        return "D"
-    if name == "Kiko":
-        opponent = next(b if a==seat else a for a,b in pairs(round_number) if seat in (a,b))
-        for turn in reversed(room.history):
-            for match in turn["matches"]:
-                if set(match["seats"])=={seat,opponent}:
-                    return match["actions"][match["seats"].index(opponent)]
-        return "C"
-    return secrets.choice(("C","D"))
-
 def prepare_round(room):
     r = len(room.history)+1
     if room.started and r<=ROUNDS:
         for seat in room.bots:
             if seat not in room.choices:
-                room.choices[seat]=bot_action(room,seat,r)
-                room.promises[seat]='D' if room.bots[seat]=='Nori' and r%2==0 else 'C'
+                room.choices[seat],room.promises[seat]=decide(room.bots[seat],seat,opponent_of(seat,r),room.history,room.h,secrets.SystemRandom().random)
 
 def start(room):
     room.started=True
