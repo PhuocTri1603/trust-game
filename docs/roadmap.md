@@ -32,4 +32,4 @@ Monetization gate: do not add paid cosmetics or rewarded ads until privacy-respe
 Party mode is separate from existing duel and tournament. Local prototype emotes do not affect payoff or other devices. No monetization until retention and safety gates pass.
 
 ### Party 4 — Troll & Emotion
-Implemented initial humor bank, Chơi đẹp / Chơi đểu labels, ten cosmetic items, local and online flight effects, local mute, server two-second per-human cooldown and bot tomato reaction after exploitation. No payoff or bot policy changes. Online retains only latest troll event per state; simultaneous automatic reactions can overwrite earlier events. CI and live acceptance pending. Awards remain Party 5.
+Implemented initial humor bank, Chơi đẹp / Chơi đểu labels, ten cosmetic items, local and online flight effects, local mute, server two-second per-human cooldown and bot tomato reaction after exploitation. No payoff or bot policy changes. Online retains only latest troll event per state; simultaneous automatic reactions can overwrite earlier events. Deployment and live gameplay acceptance confirmed by user on 2026-12-04. Awards remain Party 5.
