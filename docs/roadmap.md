@@ -33,3 +33,6 @@ Party mode is separate from existing duel and tournament. Local prototype emotes
 
 ### Party 4 — Troll & Emotion
 Implemented initial humor bank, Chơi đẹp / Chơi đểu labels, ten cosmetic items, local and online flight effects, local mute, server two-second per-human cooldown and bot tomato reaction after exploitation. No payoff or bot policy changes. Online retains only latest troll event per state; simultaneous automatic reactions can overwrite earlier events. Deployment and live gameplay acceptance confirmed by user on 2026-12-04. Awards remain Party 5.
+
+### Party 5 — Awards & Rematch
+Implemented shared ranking, tied behavior awards, promise statistics, bluff highlights, troll counts and local reset. Online rematch requires every human to vote while connected; retains room, seats, tokens, bots and H, resets match history and uses match IDs to reject stale actions. Local promise statistics cover only the human's encounters (other bot promises were not recorded). No payoff changes. CI and live acceptance pending.
