@@ -79,3 +79,36 @@ def test_mixed_party(humans):
             assert all(s["finished"] for s in states)
             assert not rooms[code].choices
     rooms.clear()
+
+
+def test_online_negotiation():
+    rooms.clear()
+    with TestClient(app) as client:
+        host=client.post("/party/rooms",json={"name":"Host","h":3}).json()
+        code=host["code"]
+        sessions=[host]+[client.post("/party/rooms/join",json={"name":str(i),"code":code}).json() for i in range(1,6)]
+        with ExitStack() as stack:
+            sockets=[]
+            for s in sessions:
+                sockets.append(stack.enter_context(client.websocket_connect("/party/ws/"+code+"?token="+s["token"])))
+                states=[ws.receive_json() for ws in sockets]
+            sockets[0].send_json({"type":"party.promise","round_number":1,"promise":"C"})
+            states=[ws.receive_json() for ws in sockets]
+            assert states[0]["negotiation"]["mine"]=="C"
+            assert states[5]["negotiation"]["theirs"]=="C"
+            assert all(states[i]["negotiation"]["theirs"] is None for i in range(1,5))
+            sockets[0].send_json({"type":"party.promise","round_number":1,"promise":"D"})
+            assert sockets[0].receive_json()["type"]=="error"
+            assert sockets[0].receive_json()["negotiation"]["mine"]=="C"
+            for i,ws in enumerate(sockets):
+                ws.send_json({"type":"action.submit","round_number":1,"action":"D" if i==0 else "C"})
+                states=[peer.receive_json() for peer in sockets]
+                if i<5:
+                    assert all(not s["history"] and "choices" not in s for s in states)
+            assert all(s["history"][0]["promises"]["0"]=="C" for s in states)
+            assert all(s["history"][0]["matches"][0]["actions"]==["D","C"] for s in states)
+            assert all(s["negotiation"]["mine"] is None for s in states)
+            sockets[0].send_json({"type":"party.promise","round_number":1,"promise":"C"})
+            assert sockets[0].receive_json()["type"]=="error"
+            sockets[0].receive_json()
+    rooms.clear()
