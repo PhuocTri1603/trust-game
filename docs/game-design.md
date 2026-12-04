@@ -32,3 +32,20 @@ The backend keeps room histories in memory only; a restart erases rooms. No data
 
 ## Source consistency note
 The manuscript's Table 2.1 H=4 S and P entries conflict with its Section 2.1 formulas. This implementation follows the derived formulas (S=196/9=21.7778; P=26), consistent with later direct-match calculations.
+
+
+## Party — social strategy and betrayal (product direction, 2026-12-04)
+The user approved the entertainment direction after enjoying deceiving and betraying bots. Preserve the existing payoff adapter, fixed H per match, integer rounding, ten rounds and six-seat schedule (three pairs per round, every pair meets twice). Existing duel and tournament modes remain separate. Party is entertainment, not a research protocol.
+
+### Proposed experience
+- Six seats, one to six humans with disclosed bots filling vacant seats; private room host starts the match and locks the roster. Local five-bot mode remains available.
+- Round phases: pairing (3s), negotiation (20s), secret decision (10s), reveal (3s), reactions (5s). These are provisional UX defaults, not approved economic parameters. Local bot mode can advance manually. Online timeout fallback and disconnect policy require explicit design/testing before timed play.
+- Quick messages and nonbinding promises are scoped to the current opponent. Promises do not alter payoffs or commit actions. Show promise versus actual choice at reveal. No bot reads the opponent's unrevealed action.
+- Character personalities: Luna trusting, Pip loyal, Rex deceptive, Kiko retaliatory, Nori unpredictable. Start with existing action rules; dialogue and reactions depend on completed encounters and public promises. Any adaptive decision policy is a separate optional mode and must be documented before implementation.
+- Remember completed pair encounters, promises kept/broken, and exploitation (D against C). Distinguish exploitation from broken promises. Reactions and cosmetic troll items never change scores.
+- End screen: profit winner (ties allowed), most D against C, most C, most C against D, most broken promises, and retaliation after previous exploitation. Award ties fairly; omit awards with zero qualifying events.
+- Online social safety: preset messages first, rate-limited emotes, mute, no paid advantages. No LLM dependency for initial bots.
+- Implementation order: mixed human/bot rooms; negotiation and promise/reveal UI; memory and cosmetic reactions; awards and rematch; private playtest. Keep server authoritative for online choices and scores.
+- Acceptance: preserve existing modes and payoff tests, no pre-reveal action leakage, correct mixed-seat scheduling, reconnect, and six-device playtest. Track whether players voluntarily rematch and report enjoying deception; no monetization until retention and safety are validated.
+
+The social direction is approved; the detailed timings, timeout policy and new bot decision rules are proposals, not implemented features.
