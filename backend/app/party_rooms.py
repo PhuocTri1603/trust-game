@@ -22,6 +22,9 @@ class PartyRoom:
     troll_times: dict = field(default_factory=dict)
     troll_event: dict | None = None
     troll_id: int = 0
+    match_id: int = 1
+    rematch_votes: set = field(default_factory=set)
+    troll_counts: dict = field(default_factory=dict)
     started: bool = False
     history: list = field(default_factory=list)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
@@ -82,6 +85,8 @@ TROLL_ITEMS = ("🍅","🥚","😂","🤡","🧂","🧻","🐍","🧱","🌹","�
 
 def troll(room, sender, target, item):
     room.troll_id += 1
+    if len(room.history)<ROUNDS:
+        room.troll_counts[sender]=room.troll_counts.get(sender,0)+1
     room.troll_event = {"id":room.troll_id,"from":sender,"to":target,"item":item}
 
 BOT_NAMES = ("Luna","Pip","Nori","Rex","Kiko")
@@ -151,7 +156,7 @@ def state(room,seat):
             "bots":sorted(room.bots),"started":room.started,"ready":ready(room),
             "human_count":len(room.tokens),
             "round":round_number,"pairs":pairs(round_number),"scores":scores,
-            "history":room.history,"finished":finished,"troll":room.troll_event,
+            "history":room.history,"finished":finished,"match_id":room.match_id,"rematch_votes":sorted(room.rematch_votes),"troll_counts":room.troll_counts,"troll":room.troll_event,
             "negotiation": {"mine":room.promises.get(seat),
                 "theirs":room.promises.get(opponent_of(seat,round_number)),
                 "locked":seat in room.promises,
@@ -203,6 +208,23 @@ async def socket(ws: WebSocket,code: str):
                     room.touched=time.monotonic()
                     await broadcast(room)
                     continue
+                if isinstance(msg,dict) and msg.get("type")=="party.rematch":
+                    if len(room.history)!=ROUNDS or msg.get("match_id")!=room.match_id or not ready(room):
+                        await ws.send_json({"type":"error","message":"Chưa thể tái đấu"})
+                        continue
+                    room.rematch_votes.add(seat)
+                    if room.rematch_votes==set(room.tokens):
+                        room.match_id+=1
+                        room.history.clear()
+                        room.choices.clear()
+                        room.promises.clear()
+                        room.rematch_votes.clear()
+                        room.troll_counts.clear()
+                        room.troll_event=None
+                        prepare_round(room)
+                    room.touched=time.monotonic()
+                    await broadcast(room)
+                    continue
                 if isinstance(msg,dict) and msg.get("type")=="party.troll":
                     target,item=msg.get("target"),msg.get("item")
                     now=time.monotonic()
@@ -217,6 +239,9 @@ async def socket(ws: WebSocket,code: str):
                     await broadcast(room)
                     continue
                 r = len(room.history)+1
+                if isinstance(msg,dict) and msg.get("match_id",1)!=room.match_id:
+                    await ws.send_json({"type":"error","message":"Trận đấu đã thay đổi"})
+                    continue
                 if isinstance(msg,dict) and msg.get("type")=="party.promise":
                     if (not ready(room) or r>ROUNDS or msg.get("round_number")!=r
                         or msg.get("promise") not in ("C","D","none") or seat in room.promises or seat in room.choices):
