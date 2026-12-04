@@ -17,6 +17,7 @@ class PartyRoom:
     tokens: dict = field(default_factory=dict)
     clients: dict = field(default_factory=dict)
     choices: dict = field(default_factory=dict)
+    promises: dict = field(default_factory=dict)
     bots: dict = field(default_factory=dict)
     started: bool = False
     history: list = field(default_factory=list)
@@ -100,6 +101,7 @@ def prepare_round(room):
         for seat in room.bots:
             if seat not in room.choices:
                 room.choices[seat]=bot_action(room,seat,r)
+                room.promises[seat]='D' if room.bots[seat]=='Nori' and r%2==0 else 'C'
 
 def start(room):
     room.started=True
@@ -107,6 +109,24 @@ def start(room):
         room.bots[seat]=name
         room.names[seat]=name
     prepare_round(room)
+
+def opponent_of(seat,r):
+    return next(b if a==seat else a for a,b in pairs(r) if seat in (a,b))
+
+def greeting(room,seat,r):
+    opponent=opponent_of(seat,r)
+    if opponent not in room.bots:
+        return None
+    for turn in reversed(room.history):
+        for match in turn["matches"]:
+            if set(match["seats"])=={seat,opponent}:
+                action=match["actions"][match["seats"].index(seat)]
+                if turn.get("promises",{}).get(str(seat))=="C" and action=="D":
+                    return "Lần trước bạn hứa đồng lòng rồi lừa tôi!"
+                if action=="D" and match["actions"][match["seats"].index(opponent)]=="C":
+                    return "Tôi vẫn nhớ lần trước bị bạn phản bội!"
+                break
+    return {"Luna":"Tin nhau nhé!","Pip":"Tôi sẽ giữ lời.","Nori":"Hôm nay tôi khó đoán lắm.","Rex":"Tin tôi đi, tôi có bao giờ lừa ai đâu!","Kiko":"Tôi nhớ cách bạn đối xử với tôi."}[room.bots[opponent]]
 
 def state(room,seat):
     scores = [0]*SEATS
@@ -122,7 +142,11 @@ def state(room,seat):
             "bots":sorted(room.bots),"started":room.started,"ready":ready(room),
             "human_count":len(room.tokens),
             "round":round_number,"pairs":pairs(round_number),"scores":scores,
-            "history":room.history,"finished":finished}
+            "history":room.history,"finished":finished,
+            "negotiation": {"mine":room.promises.get(seat),
+                "theirs":room.promises.get(opponent_of(seat,round_number)),
+                "locked":seat in room.promises,
+                "greeting":greeting(room,seat,round_number)} if room.started and not finished else None}
 
 async def broadcast(room):
     for seat,ws in list(room.clients.items()):
@@ -171,16 +195,28 @@ async def socket(ws: WebSocket,code: str):
                     await broadcast(room)
                     continue
                 r = len(room.history)+1
+                if isinstance(msg,dict) and msg.get("type")=="party.promise":
+                    if (not ready(room) or r>ROUNDS or msg.get("round_number")!=r
+                        or msg.get("promise") not in ("C","D","none") or seat in room.promises or seat in room.choices):
+                        await ws.send_json({"type":"error","message":"Invalid or already locked promise"})
+                        await ws.send_json(state(room,seat))
+                        continue
+                    room.promises[seat]=msg["promise"]
+                    room.touched=time.monotonic()
+                    await broadcast(room)
+                    continue
                 if (not isinstance(msg,dict) or msg.get("type")!="action.submit"
                     or msg.get("action") not in ("C","D") or msg.get("round_number")!=r
                     or r>ROUNDS or not ready(room) or seat in room.choices):
                     await ws.send_json({"type":"error","message":"Invalid action, round or room not ready"})
                     await ws.send_json(state(room,seat))
                     continue
+                room.promises.setdefault(seat,"none")
                 room.choices[seat]=msg["action"]
                 if len(room.choices)==SEATS:
-                    room.history.append({"round":r,"matches":resolve(r,room.choices,room.h)})
+                    room.history.append({"round":r,"matches":resolve(r,room.choices,room.h),"promises":{str(i):p for i,p in room.promises.items()}})
                     room.choices.clear()
+                    room.promises.clear()
                     prepare_round(room)
                 room.touched=time.monotonic()
                 await broadcast(room)
