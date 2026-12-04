@@ -19,6 +19,9 @@ class PartyRoom:
     choices: dict = field(default_factory=dict)
     promises: dict = field(default_factory=dict)
     bots: dict = field(default_factory=dict)
+    troll_times: dict = field(default_factory=dict)
+    troll_event: dict | None = None
+    troll_id: int = 0
     started: bool = False
     history: list = field(default_factory=list)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
@@ -75,6 +78,12 @@ async def join(req: Join):
             await broadcast(room)
             return session
 
+TROLL_ITEMS = ("🍅","🥚","😂","🤡","🧂","🧻","🐍","🧱","🌹","👑")
+
+def troll(room, sender, target, item):
+    room.troll_id += 1
+    room.troll_event = {"id":room.troll_id,"from":sender,"to":target,"item":item}
+
 BOT_NAMES = ("Luna","Pip","Nori","Rex","Kiko")
 
 def ready(room):
@@ -122,11 +131,11 @@ def greeting(room,seat,r):
             if set(match["seats"])=={seat,opponent}:
                 action=match["actions"][match["seats"].index(seat)]
                 if turn.get("promises",{}).get(str(seat))=="C" and action=="D":
-                    return "Lần trước bạn hứa đồng lòng rồi lừa tôi!"
+                    return "Năm vòng rồi. Tưởng tôi quên à?"
                 if action=="D" and match["actions"][match["seats"].index(opponent)]=="C":
-                    return "Tôi vẫn nhớ lần trước bị bạn phản bội!"
+                    return "Sổ nợ vẫn còn tên bạn nhé!"
                 break
-    return {"Luna":"Tin nhau nhé!","Pip":"Tôi sẽ giữ lời.","Nori":"Hôm nay tôi khó đoán lắm.","Rex":"Tin tôi đi, tôi có bao giờ lừa ai đâu!","Kiko":"Tôi nhớ cách bạn đối xử với tôi."}[room.bots[opponent]]
+    return {"Luna":"Mẹ dặn không được tin người. Nhưng bạn chắc khác!","Pip":"Tình nghĩa không trả được tiền điện, nhưng tôi vẫn tin.","Nori":"Tôi còn không biết mình định làm gì.","Rex":"Tôi không phản bội. Tôi chỉ tối ưu lợi nhuận.","Kiko":"Tôi không thù dai. Tôi chỉ có trí nhớ tốt."}[room.bots[opponent]]
 
 def state(room,seat):
     scores = [0]*SEATS
@@ -142,7 +151,7 @@ def state(room,seat):
             "bots":sorted(room.bots),"started":room.started,"ready":ready(room),
             "human_count":len(room.tokens),
             "round":round_number,"pairs":pairs(round_number),"scores":scores,
-            "history":room.history,"finished":finished,
+            "history":room.history,"finished":finished,"troll":room.troll_event,
             "negotiation": {"mine":room.promises.get(seat),
                 "theirs":room.promises.get(opponent_of(seat,round_number)),
                 "locked":seat in room.promises,
@@ -194,6 +203,19 @@ async def socket(ws: WebSocket,code: str):
                     room.touched=time.monotonic()
                     await broadcast(room)
                     continue
+                if isinstance(msg,dict) and msg.get("type")=="party.troll":
+                    target,item=msg.get("target"),msg.get("item")
+                    now=time.monotonic()
+                    if (not room.started or type(target) is not int or target==seat
+                        or target not in room.names or item not in TROLL_ITEMS
+                        or now-room.troll_times.get(seat,-100)<2):
+                        await ws.send_json({"type":"error","message":"Troll chưa hợp lệ hoặc quá nhanh"})
+                        continue
+                    room.troll_times[seat]=now
+                    troll(room,seat,target,item)
+                    room.touched=now
+                    await broadcast(room)
+                    continue
                 r = len(room.history)+1
                 if isinstance(msg,dict) and msg.get("type")=="party.promise":
                     if (not ready(room) or r>ROUNDS or msg.get("round_number")!=r
@@ -215,6 +237,11 @@ async def socket(ws: WebSocket,code: str):
                 room.choices[seat]=msg["action"]
                 if len(room.choices)==SEATS:
                     room.history.append({"round":r,"matches":resolve(r,room.choices,room.h),"promises":{str(i):p for i,p in room.promises.items()}})
+                    for match in room.history[-1]["matches"]:
+                        for i,bot in enumerate(match["seats"]):
+                            other=match["seats"][1-i]
+                            if bot in room.bots and other in room.tokens and match["actions"][i]=="C" and match["actions"][1-i]=="D":
+                                troll(room,bot,other,"🍅")
                     room.choices.clear()
                     room.promises.clear()
                     prepare_round(room)
