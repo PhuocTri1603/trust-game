@@ -17,6 +17,8 @@ class PartyRoom:
     tokens: dict = field(default_factory=dict)
     clients: dict = field(default_factory=dict)
     choices: dict = field(default_factory=dict)
+    bots: dict = field(default_factory=dict)
+    started: bool = False
     history: list = field(default_factory=list)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     touched: float = field(default_factory=time.monotonic)
@@ -66,11 +68,45 @@ async def join(req: Join):
         if room is None:
             raise HTTPException(404,"Room not found")
         async with room.lock:
-            if len(room.tokens)>=SEATS:
+            if room.started or len(room.tokens)>=SEATS:
                 raise HTTPException(409,"Room full")
             session = add(room,req.name)
             await broadcast(room)
             return session
+
+BOT_NAMES = ("Luna","Pip","Nori","Rex","Kiko")
+
+def ready(room):
+    return room.started and set(room.clients)==set(room.tokens)
+
+def bot_action(room, seat, round_number):
+    name = room.bots[seat]
+    if name == "Pip":
+        return "C"
+    if name == "Rex":
+        return "D"
+    if name == "Kiko":
+        opponent = next(b if a==seat else a for a,b in pairs(round_number) if seat in (a,b))
+        for turn in reversed(room.history):
+            for match in turn["matches"]:
+                if set(match["seats"])=={seat,opponent}:
+                    return match["actions"][match["seats"].index(opponent)]
+        return "C"
+    return secrets.choice(("C","D"))
+
+def prepare_round(room):
+    r = len(room.history)+1
+    if room.started and r<=ROUNDS:
+        for seat in room.bots:
+            if seat not in room.choices:
+                room.choices[seat]=bot_action(room,seat,r)
+
+def start(room):
+    room.started=True
+    for seat,name in zip(range(len(room.tokens),SEATS),BOT_NAMES):
+        room.bots[seat]=name
+        room.names[seat]=name
+    prepare_round(room)
 
 def state(room,seat):
     scores = [0]*SEATS
@@ -83,6 +119,8 @@ def state(room,seat):
     return {"type":"party.state","code":room.code,"seat":seat,"h":room.h,
             "names":[room.names.get(i) for i in range(SEATS)],
             "connected":sorted(room.clients),"submitted":sorted(room.choices),
+            "bots":sorted(room.bots),"started":room.started,"ready":ready(room),
+            "human_count":len(room.tokens),
             "round":round_number,"pairs":pairs(round_number),"scores":scores,
             "history":room.history,"finished":finished}
 
@@ -114,6 +152,8 @@ async def socket(ws: WebSocket,code: str):
                 await old.close(code=4000)
             except Exception:
                 pass
+        if not room.started and len(room.clients)==SEATS:
+            start(room)
         await broadcast(room)
     try:
         while True:
@@ -121,10 +161,19 @@ async def socket(ws: WebSocket,code: str):
             async with room.lock:
                 if room.clients.get(seat) is not ws:
                     break
+                if isinstance(msg,dict) and msg.get("type")=="party.start":
+                    if seat!=0 or room.started or set(room.clients)!=set(room.tokens):
+                        await ws.send_json({"type":"error","message":"Only host can start when all joined humans are connected"})
+                        await ws.send_json(state(room,seat))
+                        continue
+                    start(room)
+                    room.touched=time.monotonic()
+                    await broadcast(room)
+                    continue
                 r = len(room.history)+1
                 if (not isinstance(msg,dict) or msg.get("type")!="action.submit"
                     or msg.get("action") not in ("C","D") or msg.get("round_number")!=r
-                    or r>ROUNDS or len(room.clients)!=SEATS or seat in room.choices):
+                    or r>ROUNDS or not ready(room) or seat in room.choices):
                     await ws.send_json({"type":"error","message":"Invalid action, round or room not ready"})
                     await ws.send_json(state(room,seat))
                     continue
@@ -132,6 +181,7 @@ async def socket(ws: WebSocket,code: str):
                 if len(room.choices)==SEATS:
                     room.history.append({"round":r,"matches":resolve(r,room.choices,room.h)})
                     room.choices.clear()
+                    prepare_round(room)
                 room.touched=time.monotonic()
                 await broadcast(room)
     except WebSocketDisconnect:
