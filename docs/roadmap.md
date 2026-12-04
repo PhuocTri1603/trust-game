@@ -36,3 +36,6 @@ Implemented initial humor bank, Chơi đẹp / Chơi đểu labels, ten cosmetic
 
 ### Party 5 — Awards & Rematch
 Implemented shared ranking, tied behavior awards, promise statistics, bluff highlights, troll counts and local reset. Online rematch requires every human to vote while connected; retains room, seats, tokens, bots and H, resets match history and uses match IDs to reject stale actions. Local promise statistics cover only the human's encounters (other bot promises were not recorded). No payoff changes. CI and live acceptance pending.
+
+### Party 5.1 — Strategic Bot Intelligence (design)
+User reported Rex repeatedly wins and requested stronger, more complex bots. Party 6 is deferred. Evaluate existing policies against reputation-aware, adaptive and forward-looking candidates before changing gameplay. Preserve payoff, simultaneous decisions and ten-round schedule; use completed public history only. Compare seeded tournament results across H and opponent compositions, including always-defect and always-cooperate baselines. Candidate policies require design approval; no bot engine changes yet. Party 5 deployment reported successful; gameplay acceptance remains pending.
