@@ -7,7 +7,7 @@ import PartyOnline from './PartyOnline';
 type Choice = 'C' | 'D';
 type BotType = 'random' | 'cooperate' | 'defect' | 'tit_for_tat';
 const botNames:Record<BotType,string> = {random:'Nori',cooperate:'Pip',defect:'Rex',tit_for_tat:'Kiko'};
-const botDescriptions:Record<BotType,string> = {random:'Chọn Đồng lòng hoặc Âm thầm ngẫu nhiên, xác suất 50/50.',cooperate:'Luôn chọn Đồng lòng.',defect:'Luôn chọn Âm thầm.',tit_for_tat:'Vòng đầu Đồng lòng; từ vòng 2 lặp lại lựa chọn của bạn ở vòng trước.'};
+const botDescriptions:Record<BotType,string> = {random:'Chọn Chơi đẹp hoặc Chơi đểu ngẫu nhiên, xác suất 50/50.',cooperate:'Luôn chọn Chơi đẹp.',defect:'Luôn chọn Chơi đểu.',tit_for_tat:'Vòng đầu Chơi đẹp; từ vòng 2 lặp lại lựa chọn của bạn ở vòng trước.'};
 const botChoice = (type:BotType,history:Turn[]):Choice => type === 'cooperate' ? 'C' : type === 'defect' ? 'D' : type === 'tit_for_tat' ? (history.length ? history[history.length-1].a : 'C') : (Math.random() < 0.5 ? 'C' : 'D');
 type Screen = 'intro' | 'tutorial' | 'lobby' | 'game' | 'final' | 'ranking';
 type Participant = 'human' | BotType;
@@ -30,7 +30,7 @@ type Turn = { round: number; a: Choice; b: Choice; pa: number; pb: number };
 const payoff = (a:Choice,b:Choice,h:number):[number,number] => { const x=Number(a==='D'),y=Number(b==='D'); return [Math.round(h*(8+2*x-y)**2/9-10*x),Math.round(h*(8+2*y-x)**2/9-10*y)]; };
 const fmt=(n:number)=>n.toFixed(0);
 const MAX_ROUNDS = 10;
-const label = (c: Choice) => c === 'C' ? 'Đồng lòng' : 'Âm thầm';
+const label = (c: Choice) => c === 'C' ? 'Chơi đẹp' : 'Chơi đểu';
 
 function Character({ side, mood = 'happy' }: { side: 'a' | 'b'; mood?: 'happy' | 'sad' | 'thinking' | 'smug' | 'furious' }) {
   return <div className={`character ${side} ${mood}`} aria-label={side === 'a' ? 'Milo, firm A' : 'Luna, firm B'} role="img">
@@ -213,7 +213,7 @@ function App() {
 
 
   const cooperation = visibleHistory.filter(t => t.a === 'C' && t.b === 'C').length;
-  const resultStory = a === 'C' && b === 'C' ? 'Cả hai chọn Đồng lòng (không dùng AI).' : a === 'D' && b === 'D' ? 'Cả hai chọn Âm thầm (đăng ký AI và trả phí).' : 'Hai bên đưa ra lựa chọn khác nhau. Lợi nhuận được tính theo mô hình Cournot.';
+  const resultStory = a === 'C' && b === 'C' ? 'Cả hai chọn Chơi đẹp (không dùng AI).' : a === 'D' && b === 'D' ? 'Cả hai chọn Chơi đểu (đăng ký AI và trả phí).' : 'Hai bên đưa ra lựa chọn khác nhau. Lợi nhuận được tính theo mô hình Cournot.';
   const reset = () => { setVotedRematch(false); const ws=socket.current;socket.current=null;ws?.close(); sessionStorage.removeItem('trust-garden-session'); setSession(null); setMode('local'); setOnlineHistory([]); setScreen('intro'); setTutorial(0); setRound(1); setA(null); setB(null); setHistory([]); setBotType('random'); setTournamentMatches([]); setH(3); };
   const rematch = () => {
     if (mode === 'online') return;
@@ -278,7 +278,7 @@ function App() {
       <div className="eyebrow">CHAPTER ONE · TWO FIRMS</div>
       <h1>Two firms. One market. Your decision.</h1>
       <Garden />
-      <div className="dialogue"><span className="speaker">THE STORYTELLER</span><p>Milo and Luna lead two competing firms. Every round, each independently decides whether to subscribe to cost-reducing AI. Both firms' profits depend on both decisions. Đồng lòng means no AI; Âm thầm means a private AI subscription.</p></div>
+      <div className="dialogue"><span className="speaker">THE STORYTELLER</span><p>Milo and Luna lead two competing firms. Every round, each independently decides whether to subscribe to cost-reducing AI. Both firms' profits depend on both decisions. Chơi đẹp means no AI; Chơi đểu means a private AI subscription.</p></div>
       <button className="primary" onClick={() => setScreen('tutorial')}>Explore the economic rules <span>→</span></button>
       <p className="disclaimer">Online play requires a separately hosted backend. Local demo works without one.</p>
     </section>}
@@ -287,7 +287,7 @@ function App() {
       <h1>Does adopting AI always pay?</h1>
       <Garden moodA="thinking" moodB="thinking" />
       <div className="dialogue"><span className="speaker">THE STORYTELLER · {tutorial + 1} OF 3</span>
-        {tutorial === 0 && <p><strong>Đồng lòng (C)</strong> = không đăng ký AI, không trả phí. <strong>Âm thầm (D)</strong> = đăng ký AI, giảm chi phí biên d = 1 và trả phí F = 10 mỗi vòng. Tên gọi chỉ thay đổi cách kể chuyện, không thay đổi payoff.</p>}
+        {tutorial === 0 && <p><strong>Chơi đẹp (C)</strong> = không đăng ký AI, không trả phí. <strong>Chơi đểu (D)</strong> = đăng ký AI, giảm chi phí biên d = 1 và trả phí F = 10 mỗi vòng. Tên gọi chỉ thay đổi cách kể chuyện, không thay đổi payoff.</p>}
         {tutorial === 1 && <p><strong>Cournot competition</strong>: the two firms compete in one market. Each move represents H operating periods. Profit is calculated from both AI decisions using the model in the paper.</p>}
         {tutorial === 2 && <p>Play <strong>10 rounds</strong> with H fixed throughout the match. Decisions are simultaneous and hidden until both players submit. Your cumulative profit depends on the whole interaction history.</p>}
       </div>
@@ -297,7 +297,7 @@ function App() {
     {screen === 'lobby' && <section className="story-screen">
       <div className="eyebrow">CHAPTER THREE · INVITE A FRIEND</div><h1>Every market needs two firms.</h1><Garden />
       <div className="dialogue"><span className="speaker">CHOOSE HOW TO PLAY</span><p>Chọn đấu với người thật trên hai thiết bị, chơi thử trên một thiết bị, hoặc đấu với một trong bốn bot. H (1–6) được cố định trong 10 vòng.</p></div>
-      <div className="dialogue"><span className="speaker">PAYOFF MATRIX · H={h}</span><table className="payoff-table"><thead><tr><th>Milo / Luna</th><th>Đồng lòng</th><th>Âm thầm</th></tr></thead><tbody>{([["C","C"],["C","D"],["D","C"],["D","D"]] as Choice[][]).filter((_,i)=>i===0||i===1||i===2||i===3).map(([x,y],i)=><tr key={i}><th>{label(x)} / {label(y)}</th><td colSpan={2}>{fmt(payoff(x,y,h)[0])} / {fmt(payoff(x,y,h)[1])}</td></tr>)}</tbody></table><p>Payoffs shown as Milo / Luna. H={h}, m=8, d=1, F=10. Payoffs are rounded to whole numbers each round. Negative payoffs are possible.</p></div><div className="choice-grid">
+      <div className="dialogue"><span className="speaker">PAYOFF MATRIX · H={h}</span><table className="payoff-table"><thead><tr><th>Milo / Luna</th><th>Chơi đẹp</th><th>Chơi đểu</th></tr></thead><tbody>{([["C","C"],["C","D"],["D","C"],["D","D"]] as Choice[][]).filter((_,i)=>i===0||i===1||i===2||i===3).map(([x,y],i)=><tr key={i}><th>{label(x)} / {label(y)}</th><td colSpan={2}>{fmt(payoff(x,y,h)[0])} / {fmt(payoff(x,y,h)[1])}</td></tr>)}</tbody></table><p>Payoffs shown as Milo / Luna. H={h}, m=8, d=1, F=10. Payoffs are rounded to whole numbers each round. Negative payoffs are possible.</p></div><div className="choice-grid">
         <div className="choice-card"><h2>🎭 PARTY TABLE</h2><p>Thử bàn tròn với 5 bot, luân chuyển đối thủ và emote.</p><button className="primary" disabled={!!session||pending} onClick={()=>setParty(true)}>Chơi thử Party</button><button className="primary" disabled={!!session||pending} onClick={()=>setPartyOnline(true)}>Party Online</button></div>
         <div className="choice-card"><h2>ONLINE · TWO DEVICES</h2><label htmlFor="h-select">AI benefit horizon H: </label><select id="h-select" value={h} disabled={!!session} onChange={e=>setH(Number(e.target.value))}>{[1,2,3,4,5,6].map(v=><option key={v} value={v}>{v}</option>)}</select><button className="primary" disabled={!!session||pending} onClick={createRoom}>Create private room</button>
           <p>Or join your friend's room:</p><input aria-label="Room code" placeholder="ROOM CODE" maxLength={6} value={invite} onChange={e=>setInvite(e.target.value)} />
@@ -318,7 +318,7 @@ function App() {
     </section>}
     {screen === 'game' && <section className="story-screen">
       <div className="eyebrow">CHAPTER FOUR · AI COMPETITION</div>
-      <div className="game-heading"><h1>Đồng lòng hay Âm thầm?</h1><span className="round-pill">ROUND {round} / {MAX_ROUNDS} · H={h}</span></div>
+      <div className="game-heading"><h1>Chơi đẹp hay Chơi đểu?</h1><span className="round-pill">ROUND {round} / {MAX_ROUNDS} · H={h}</span></div>
       {mode === 'tournament' && <p className="bot-banner">🏆 Trận {tournamentMatches.length+1}/{tournamentOrder.length} · Bạn đấu với <strong>{botNames[botType]}</strong> · {tournamentMatches.length} trận đã hoàn tất</p>}
       {mode === "bot" && <p className="bot-banner">🤖 Bạn là Milo · Đối thủ Luna: <strong>{botNames[botType]}</strong></p>}
       <Board names={["Milo",mode==="bot"||mode==="tournament"?botNames[botType]:"Luna"]} totals={[totalA,totalB]} round={round} h={h} played={mode==="online"?(session?.seat==="A"?[submitted?"hidden":null,opponentSubmitted?"hidden":null]:[opponentSubmitted?"hidden":null,submitted?"hidden":null]):[a?(revealed?a:"hidden"):null,b?(revealed?b:"hidden"):null]}/>
@@ -326,14 +326,14 @@ function App() {
       {mode === 'online' ? <div className="choice-card">
         <h2>YOU ARE {session?.seat === 'A' ? 'MILO' : 'LUNA'} · {connection}</h2>
         <p>{connectedPlayers<2?'Đang đợi đối thủ kết nối hoặc quay lại trận…':submitted?'Đã chọn. Đang đợi đối thủ…':'Lựa chọn được giữ bí mật đến khi cả hai quyết định.'}</p>
-        <div className="choice-buttons"><button disabled={submitted || connectedPlayers < 2 || connection!=='Connected'} onClick={()=>onlineChoose('C')}>🤝 Đồng lòng</button><button disabled={submitted || connectedPlayers < 2 || connection!=='Connected'} onClick={()=>onlineChoose('D')}>🤫 Âm thầm</button></div>
+        <div className="choice-buttons"><button disabled={submitted || connectedPlayers < 2 || connection!=='Connected'} onClick={()=>onlineChoose('C')}>😇 Chơi đẹp</button><button disabled={submitted || connectedPlayers < 2 || connection!=='Connected'} onClick={()=>onlineChoose('D')}>😈 Chơi đểu</button></div>
         <p>{connectedPlayers}/2 người đang kết nối · Phòng {session?.code}</p>
         {connection!=='Connected' && <button className="secondary" onClick={reconnect}>↻ Kết nối lại</button>}
         {onlineHistory.length > 0 && <p>Last round: Milo {label(onlineHistory[onlineHistory.length-1].a)}, Luna {label(onlineHistory[onlineHistory.length-1].b)} · {fmt(onlineHistory[onlineHistory.length-1].pa)} / {fmt(onlineHistory[onlineHistory.length-1].pb)}</p>}
-      </div> : (mode === 'bot' || mode === 'tournament') && !revealed ? <div className="choice-card"><h2>MILO · LƯỢT CỦA BẠN</h2><p>Bạn đang đấu với {botNames[botType]}, một đối thủ máy tính. Cả hai lựa chọn được công bố cùng lúc.</p><div className="choice-buttons"><button onClick={()=>chooseAgainstBot('C')}>🤝 Đồng lòng</button><button onClick={()=>chooseAgainstBot('D')}>🤫 Âm thầm</button></div></div> : !revealed ? <div className="choice-grid">
+      </div> : (mode === 'bot' || mode === 'tournament') && !revealed ? <div className="choice-card"><h2>MILO · LƯỢT CỦA BẠN</h2><p>Bạn đang đấu với {botNames[botType]}, một đối thủ máy tính. Cả hai lựa chọn được công bố cùng lúc.</p><div className="choice-buttons"><button onClick={()=>chooseAgainstBot('C')}>😇 Chơi đẹp</button><button onClick={()=>chooseAgainstBot('D')}>😈 Chơi đểu</button></div></div> : !revealed ? <div className="choice-grid">
         {([{ who: 'MILO', value: a, setter: setA }, { who: 'LUNA', value: b, setter: setB }] as const).map(player => <div className="choice-card" key={player.who}>
-          <h2>{player.who}'S TURN</h2><p>{player.value ? 'Choice locked. Waiting for the other firm.' : 'Chọn Đồng lòng hoặc Âm thầm.'}</p>
-          <div className="choice-buttons"><button disabled={player.value !== null} onClick={() => player.setter('C')}>🤝 Đồng lòng</button><button disabled={player.value !== null} onClick={() => player.setter('D')}>🤫 Âm thầm</button></div>
+          <h2>{player.who}'S TURN</h2><p>{player.value ? 'Choice locked. Waiting for the other firm.' : 'Chọn Chơi đẹp hoặc Chơi đểu.'}</p>
+          <div className="choice-buttons"><button disabled={player.value !== null} onClick={() => player.setter('C')}>😇 Chơi đẹp</button><button disabled={player.value !== null} onClick={() => player.setter('D')}>😈 Chơi đểu</button></div>
           <span className="choice-status">{player.value ? '✓ Choice submitted' : '○ Waiting for choice'}</span>
         </div>)}
       </div> : <div className="reveal" aria-live="polite">
