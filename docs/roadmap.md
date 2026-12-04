@@ -25,6 +25,7 @@ Monetization gate: do not add paid cosmetics or rewarded ads until privacy-respe
 ## Party Mode — approved product direction
 - Party 1: six-seat round table, local five-bot prototype, ten rounds, three pairwise contests per round, every pair meets twice. Reuse existing Cournot payoff. CI and visual acceptance pending.
 - Party 2: six-human private rooms, server-authoritative simultaneous reveal, reconnect and round synchronization.
+- Party 2.1: host fills vacant seats with disclosed server-controlled bots, locks roster, precommits bot actions before human submissions; 1–5 humans plus bots, six-human auto-start retained. CI and live acceptance pending.
 - Party 3: nonbinding promises and quick negotiation.
 - Party 4: cosmetic targeted emotes with rate limits and mute controls.
 - Party 5: awards, rematch and six-device playtest.
