@@ -112,3 +112,31 @@ def test_online_negotiation():
             assert sockets[0].receive_json()["type"]=="error"
             sockets[0].receive_json()
     rooms.clear()
+
+
+def test_party_troll():
+    rooms.clear()
+    with TestClient(app) as client:
+        host=client.post("/party/rooms",json={"name":"Host","h":3}).json()
+        code=host["code"]
+        guest=client.post("/party/rooms/join",json={"name":"Guest","code":code}).json()
+        with ExitStack() as stack:
+            a=stack.enter_context(client.websocket_connect("/party/ws/"+code+"?token="+host["token"]))
+            a.receive_json()
+            b=stack.enter_context(client.websocket_connect("/party/ws/"+code+"?token="+guest["token"]))
+            a.receive_json()
+            b.receive_json()
+            a.send_json({"type":"party.start"})
+            before=a.receive_json()
+            b.receive_json()
+            for target,item in [(0,"🍅"),(99,"🍅"),(True,"🍅"),(1,"invalid")]:
+                a.send_json({"type":"party.troll","target":target,"item":item})
+                assert a.receive_json()["type"]=="error"
+            a.send_json({"type":"party.troll","target":1,"item":"🍅"})
+            x,y=a.receive_json(),b.receive_json()
+            assert x["troll"]==y["troll"]=={"id":1,"from":0,"to":1,"item":"🍅"}
+            assert x["scores"]==before["scores"] and x["history"]==before["history"]
+            assert x["submitted"]==before["submitted"]
+            a.send_json({"type":"party.troll","target":1,"item":"🥚"})
+            assert a.receive_json()["type"]=="error"
+    rooms.clear()
