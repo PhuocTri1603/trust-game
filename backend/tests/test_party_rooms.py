@@ -33,6 +33,16 @@ def test_party_full_match():
                                 scores[seat]+=points
                         assert all(s["history"][-1]["matches"]==expected and s["scores"]==scores for s in states)
             assert all(s["finished"] for s in states)
+            for i,ws in enumerate(sockets):
+                ws.send_json({"type":"party.rematch","match_id":1})
+                states=[peer.receive_json() for peer in sockets]
+                if i<5:
+                    assert all(s["finished"] and len(s["rematch_votes"])==i+1 for s in states)
+            assert all(s["match_id"]==2 and s["round"]==1 and not s["history"] and s["scores"]==[0]*6 and not s["rematch_votes"] for s in states)
+            sockets[0].send_json({"type":"action.submit","round_number":1,"action":"C","match_id":1})
+            assert sockets[0].receive_json()["type"]=="error"
+            sockets[0].send_json({"type":"action.submit","round_number":1,"action":"C","match_id":2})
+            assert all(peer.receive_json()["submitted"]==[0] for peer in sockets)
     rooms.clear()
 
 
