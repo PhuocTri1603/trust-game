@@ -1,0 +1,23 @@
+name: Party Strategy Benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - backend/app/party_bots.py
+      - backend/party_benchmark.py
+      - .github/workflows/party-benchmark.yml
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python party_benchmark.py > benchmark.json
+        working-directory: backend
+      - run: python -c 'import json; d=json.load(open("backend/benchmark.json")); print(json.dumps({k:{n:v for n,v in x.items() if n.startswith("all:") or n.startswith("H3:") and n.count(":")==1} for k,x in d.items()},indent=2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: party-strategy-benchmark
+          path: backend/benchmark.json
